@@ -1,0 +1,28 @@
+-- Raw landing tables: one column per CSV column, in the same order
+create schema if not exists raw;
+
+drop table if exists raw.trips;
+create table raw.trips(
+       hvfhs_license_num	text,
+       request_datetime		timestamp,
+       on_scene_datetime	timestamp,
+       pickup_datetime		timestamp,
+       dropoff_datetime		timestamp,
+       pulocationid		integer,
+       dolocationid		integer,
+       trip_miles		double precision,
+       trip_time		integer,
+       base_passenger_fare	double precision,
+       tips			double precision,
+       driver_pay		double precision
+       
+);
+
+drop table if exists raw.zones;
+create table raw.zones (
+       locationid	integer primary key,
+       x	       	double precision,
+       y	       	double precision,
+       popularity      	double precision,
+       supply_tightness	double precision
+);
