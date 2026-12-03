@@ -28,7 +28,36 @@ def make_zones(n_zones, rng):
         "supply_tightness": rng.normal(0, 0.25, n_zones),  # > 0 means fewer drivers --> longer waits
     })
 
-def generate(n_trips, days, n_zones, start, seed):
+def inject_dq_defects(trips, rate, rng):
+    """Plant realistic data-quality defects. Each of the 6 types hits rate/6 of the rows.
+       The dbt model int_trips_flagged must catch every one of them."""
+    trips = trips.copy()
+    n = len(trips)
+    k = max(1, int(rate * n / 6))   # rows per defect type
+
+    def pick():
+        return rng.choice(n, size=k, replace=False)
+
+    # 1. missing dropoff zone (Int64 = integer column that allows missing values)
+    trips["DOLocationID"] = trips["DOLocationID"].astype("Int64")
+    trips.loc[pick(), "DOLocationID"] = pd.NA
+    # 2. negative fare (e.g. refunds booked as trips)
+    i = pick()
+    trips.loc[i, "base_passenger_fare"] = -trips.loc[i, "base_passenger_fare"]
+    # 3. dropoff before pickup (clock errors)
+    i = pick()
+    trips.loc[i, "dropoff_datetime"] = (trips.loc[i, "pickup_datetime"] - pd.to_timedelta(rng.integers(60, 3600, k), unit="s"))
+    # 4. zero distance on a long trip (GPS failure)
+    i = pick()
+    trips.loc[i, "trip_miles"] = 0.0
+    # 5. drivere "arrives" before the ride was requested
+    i = pick()
+    trips.loc[i, "on_scene_datetime"] = (trips.loc[i, "request_datetime"] - pd.to_timedelta(rng.integers(60, 600, k), unit="s"))
+    # 6. exact duplicate rows (the same record loaded twice)
+    duplicates = trips.iloc[pick()]
+    return pd.concat([trips, duplicates], ignore_index=True)
+
+def generate(n_trips, days, n_zones, start, seed, dq_rate=0.0):
     rng = np.random.default_rng(seed)  # modern replacement for np.random.seed(...)
     zones = make_zones(n_zones, rng)
     start_ts = pd.Timestamp(start)
@@ -109,6 +138,8 @@ def generate(n_trips, days, n_zones, start, seed):
     for col in ["request_datetime", "on_scene_datetime", "pickup_datetime", "dropoff_datetime"]:
         trips[col] = trips[col].dt.floor("s")      # whole seconds, like the real data
 
+    if dq_rate > 0:
+        trips = inject_dq_defects(trips, dq_rate, rng)
     trips = trips.sort_values("request_datetime").reset_index(drop=True)
     return trips, zones
 
@@ -119,10 +150,11 @@ if __name__ == "__main__":
     p.add_argument("--n-zones", type=int, default=60)
     p.add_argument("--start", default="2026-01-05") # default to a Monday
     p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--dq-rate", type=float, default=0.012, help="share of rows with a data defect")
     p.add_argument("--out", default="data/raw/trips.csv")
     args = p.parse_args()
 
-    trips, zones = generate(args.n_trips, args.days, args.n_zones, args.start, args.seed)
+    trips, zones = generate(args.n_trips, args.days, args.n_zones, args.start, args.seed, args.dq_rate)
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)   # create data/raw if missing

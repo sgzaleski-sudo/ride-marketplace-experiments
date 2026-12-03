@@ -1,0 +1,17 @@
+name: marketplace
+version: "1.0.0"
+config-version: 2
+profile: marketplace    # must match the name at the top of profiles.yml
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+
+models:
+  marketplace:
+    staging:
+      +materialized: view   # staging models become views (cheap, always up to date)
+      +schema: staging   # ...in the Postgres schema "staging"
+    intermediate:
+      +materialized: view
+      +schema: intermediate

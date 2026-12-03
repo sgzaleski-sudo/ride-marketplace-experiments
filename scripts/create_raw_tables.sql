@@ -1,7 +1,7 @@
 -- Raw landing tables: one column per CSV column, in the same order
 create schema if not exists raw;
 
-drop table if exists raw.trips;
+drop table if exists raw.trips cascade;
 create table raw.trips(
        hvfhs_license_num	text,
        request_datetime		timestamp,
@@ -18,7 +18,7 @@ create table raw.trips(
        
 );
 
-drop table if exists raw.zones;
+drop table if exists raw.zones cascade;
 create table raw.zones (
        locationid	integer primary key,
        x	       	double precision,
