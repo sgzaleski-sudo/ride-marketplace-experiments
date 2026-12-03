@@ -1,0 +1,43 @@
+version: 2
+
+models:
+  - name: fct_trips
+    description: Certified trips (all data-quality checks passed) with derived metrics.
+    columns:
+      - name: trip_id
+        data_tests: [unique, not_null]
+      - name: pickup_zone_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_zones')
+                field: zone_id
+      - name: dropoff_zone_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_zones')
+                field: zone_id
+      - name: platform
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['uber', 'lyft', 'other']
+
+  - name: dim_zones
+    columns:
+      - name: zone_id
+        data_tests: [unique, not_null]
+
+  - name: dq_daily_report
+    description: Per-day data-quality certification.
+    columns:
+      - name: request_date
+        data_tests: [unique, not_null]
+
+  - name: agg_zone_hour
+    columns:
+      - name: n_trips
+        data_tests: [not_null]

@@ -15,3 +15,10 @@ models:
     intermediate:
       +materialized: view
       +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts
+
+vars:
+  # a day counts as "certified" if at least this share of its rows pass all checks
+  dq_min_pass_rate: 0.95
