@@ -1,0 +1,21 @@
+version: 2
+
+models:
+  - name: stg_trips
+    description: One row per trip, renamed and typed. No rows removed.
+    columns:
+    - name: trip_id
+      description: Row number assigned in staging (the raw data has no ID).
+      data_tests:
+      - unique
+      - not_null
+    - name: requested_at
+      data_tests:
+      - not_null
+
+  - name: stg_zones
+    columns:
+    - name: zone_id
+      data_tests:
+      - unique
+      - not_null

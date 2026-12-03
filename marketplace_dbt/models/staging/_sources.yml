@@ -1,0 +1,10 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw    # the name we use in SQL: source('raw', 'trips')
+    tables:        # the actual Postgres schema
+        - name: trips
+          description: Raw trip records loaded by scripts/load_raw.sh
+        - name: zones
+          description: Zone lookup with position and popularity
