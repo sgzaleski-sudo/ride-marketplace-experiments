@@ -12,7 +12,11 @@ An end-to-end analytics project on ride-hailing trip data: a dbt + PostgreSQL pi
 | `marketplace_dbt/` | dbt models in three layers (staging -> intermediate -> marts), 22 automated tests |
 | Data-quality certification | Six checks flag every defective row: a daily report certifies each day against a 95 % threshold; a reconciliation test proves raw rows = certified + rejected (200,400 = 198,011 + 2,389) |
 | Dashboard | Marketplace health (demand, wait times by zone and hour) and data quality (daily pass rate, rejections by check) |
-| `experiments/` | Switchback A/B testing: why a trip-level t-test gives 27% false positives instead of 5% * (in progress) * |
+| `experiments/` | Switchback A/B testing: a trip-level t-test gives 27% false positives instead of 5%; CUPED with time-of-day adjustment removes 66% of the variance (detectable effect 3% → 2%); checking results daily inflates false positives to 20% |
+
+![A/A p-values](reports/aa_pvalues.png)
+![Power curves](reports/power_curves.png)
+![Peeking](reports/peeking.png)
 
 ## Why synthetic data?
 

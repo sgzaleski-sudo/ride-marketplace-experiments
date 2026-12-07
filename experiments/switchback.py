@@ -80,3 +80,39 @@ def unit_test(n, s, treat):
     result = stats.ttest_ind(y[treat], y[~treat], equal_var=False)
     rel_effect = y[treat].mean() / y[~treat].mean() - 1
     return rel_effect, result.pvalue
+
+# --------------Step 8 additions ---------------------------------------------------
+
+def add_pre_covariate(units):
+    """CUPED covariate: for each experimental unit, the average wait in the same
+    region, same weekday and same time block during the pre-period.
+    It cannot be affected by the treatment, because it happened before."""
+    pre = units[units["is_pre"]]
+    x = (pre.groupby(["region", "weekday", "block"])[["s", "n"]].sum()
+         .assign(x_pre=lambda g: g["s"] / g["n"])[["x_pre"]]
+         .reset_index())
+    exp = units[~units["is_pre"]].merge(x, on=["region", "weekday", "block"], how="left")
+    overall = pre["s"].sum() / pre["n"].sum()
+    exp["x_pre"] = exp["x_pre"].fillna(overall)  # unit with no pre-period history
+    return exp.reset_index(drop=True)
+
+def cuped_test(n, s, treat, x_pre, block):
+    """CUPED with time-of-day adjustment: a regression on unit means,
+       y = a + tau * treated + b * x_pre + (one constant per time block) + noise,
+    with robust (HC1) standard errors. tau is the treatment effect.
+    The pre-period average and the time of day explain much of the unit-to-unit
+    noise, so tau is estimated far more precisely."""
+    y = s / n
+    blocks = np.unique(block)
+    X = np.column_stack(
+        [np.ones_like(y), treat.astype(float), x_pre - x_pre.mean()]
+        + [(block == b).astype(float) for b in blocks[1:]]  # time-of-day dummies
+    )
+    beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+    resid = y - X @ beta
+    n_obs, k = X.shape
+    XtX_inv = np.linalg.inv(X.T @ X)
+    cov = XtX_inv @ (X.T * resid**2) @ X @ XtX_inv * n_obs / (n_obs - k)
+    tau, se = beta[1], np.sqrt(cov[1,1 ])
+    p = 2 * stats.norm.sf(abs(tau / se))
+    return tau / y[~treat].mean(), p
