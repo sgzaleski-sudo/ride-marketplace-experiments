@@ -22,3 +22,5 @@ models:
 vars:
   # a day counts as "certified" if at least this share of its rows pass all checks
   dq_min_pass_rate: 0.95
+  rider_data_end: "2026-04-06"	# first moment after the rider data ends (start + 13 weeks)
+  long_wait_minutes: 8		# a wait longer than this counts as a bad experience

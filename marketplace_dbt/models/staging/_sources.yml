@@ -8,3 +8,7 @@ sources:
           description: Raw trip records loaded by scripts/load_raw.sh
         - name: zones
           description: Zone lookup with position and popularity
+        - name: riders
+          description: One row per rider, from scripts/generate_riders.py
+        - name: rider_trips
+          description: Trips of identified riders (rider-level data set)
